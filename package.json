@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "pnpm -r test"
+    "test": "pnpm -r test",
+    "test:carga": "node --test load-tests/carga-completa.spec.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

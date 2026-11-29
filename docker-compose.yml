@@ -33,6 +33,9 @@ services:
 
   redis:
     image: redis:7-alpine
+    command: ['redis-server', '--appendonly', 'yes', '--appendfsync', 'everysec']
+    volumes:
+      - redis-data:/data
     ports:
       - '127.0.0.1:${REDIS_PORT:-6379}:6379'
     healthcheck:
@@ -128,4 +131,5 @@ services:
     restart: unless-stopped
 
 volumes:
+  redis-data:
   postgres-data:

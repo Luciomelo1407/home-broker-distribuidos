@@ -40,6 +40,7 @@ const MOTOR_FORA: EventoMercado = {
 interface Conexao {
   id: string;
   investidorId: number;
+  token: string;
   respondeuPing: boolean;
   /** Eventos que chegaram antes do SNAPSHOT; `undefined` depois que ele foi enviado. */
   pendentes?: EventoMercado[];
@@ -139,6 +140,7 @@ export class RealtimeService implements OnApplicationBootstrap, OnApplicationShu
     const conexao: Conexao = {
       id: randomUUID(),
       investidorId: usuario.id,
+      token: token!,
       respondeuPing: true,
       pendentes: [],
     };
@@ -239,6 +241,10 @@ export class RealtimeService implements OnApplicationBootstrap, OnApplicationShu
   /** RF-023: derruba quem não respondeu ao último ping e manda o próximo. */
   private async verificarConexoes(): Promise<void> {
     for (const [socket, conexao] of this.conexoes) {
+      if (!(await this.auth.verificar(conexao.token))) {
+        socket.close(FECHAMENTO_NAO_AUTENTICADO, 'sessão encerrada ou expirada');
+        continue;
+      }
       if (!conexao.respondeuPing) {
         socket.terminate();
         continue;

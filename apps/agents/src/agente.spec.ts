@@ -55,6 +55,35 @@ describe('ciclo do agente', () => {
     vi.restoreAllMocks();
   });
 
+  it('distribui 16 agentes por 8 ativos sem concentrar todos no mesmo papel', async () => {
+    const codigos = ['ABC3', 'ABEV3', 'DEF4', 'GHI3', 'ITUB4', 'PETR4', 'VALE3', 'WEGE3'];
+    const escolhas: string[] = [];
+    for (let i = 0; i < 16; i++) {
+      agente.parar();
+      estrategia.decidir = vi.fn((m) => {
+        escolhas.push(...Object.keys(m.precos));
+        return [];
+      });
+      agente = new Agente('http://gateway:3001', `teste-${i}`, 'senha-teste', estrategia, i);
+      await agente.iniciar();
+      sockets.at(-1)?.evento({
+        ...snapshot,
+        dados: {
+          ...snapshot.dados,
+          mercado: codigos.map((ativo) => ({
+            ativo,
+            precoAtual: '25.00',
+            variacao: '0.00',
+            volume: 0,
+          })),
+        },
+      });
+      await vi.advanceTimersByTimeAsync(1000);
+    }
+    expect(escolhas).toHaveLength(16);
+    for (const codigo of codigos) expect(escolhas.filter((a) => a === codigo)).toHaveLength(2);
+  });
+
   it('espera o snapshot e impede duas inicializações e duas rodadas simultâneas', async () => {
     await Promise.all([agente.iniciar(), agente.iniciar()]);
     await vi.advanceTimersByTimeAsync(1000);

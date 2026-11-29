@@ -8,6 +8,8 @@ metadata:
   labels:
     app.kubernetes.io/part-of: simulador-bolsa
   annotations:
+    # A query do WebSocket transporta JWT. Logs estruturados/redigidos ficam no Gateway.
+    nginx.ingress.kubernetes.io/enable-access-log: 'false'
     # Suporte a conexões WebSocket de longa duração no Gateway (RF-018, RF-023)
     nginx.ingress.kubernetes.io/proxy-read-timeout: '3600'
     nginx.ingress.kubernetes.io/proxy-send-timeout: '3600'

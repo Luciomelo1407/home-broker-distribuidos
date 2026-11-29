@@ -6,6 +6,7 @@ import type { AppConfig } from '../config/config.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtGuard } from './jwt.guard';
+import { TentativasGuard } from './tentativas.guard';
 import { SeedAgentes } from './seed-agentes';
 
 /**
@@ -29,7 +30,12 @@ import { SeedAgentes } from './seed-agentes';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, SeedAgentes, { provide: APP_GUARD, useClass: JwtGuard }],
+  providers: [
+    AuthService,
+    SeedAgentes,
+    TentativasGuard,
+    { provide: APP_GUARD, useClass: JwtGuard },
+  ],
   exports: [AuthService],
 })
 export class AuthModule {}

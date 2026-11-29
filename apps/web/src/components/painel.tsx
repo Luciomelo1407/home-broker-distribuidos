@@ -1,5 +1,7 @@
 'use client';
 
+import { api } from '../api/rest';
+import { GraficoPrecos } from './grafico-precos';
 import { useState } from 'react';
 import type { Sessao } from '../lib/sessao';
 import { usePainel } from '../state/use-painel';
@@ -17,10 +19,33 @@ interface Props {
 }
 
 export function Painel({ sessao, aoSair }: Props) {
-  const { estado, enviarOrdem, cancelarOrdem, consultarOrdem, recarregar } = usePainel(
-    sessao,
-    aoSair,
-  );
+  const {
+    estado,
+    enviarOrdem,
+    cancelarOrdem,
+    consultarOrdem,
+    recarregar,
+    carregarAnteriores,
+    carregandoAnteriores,
+    temAnteriores,
+  } = usePainel(sessao, aoSair);
+  const [saindo, setSaindo] = useState(false);
+  const [erroSaida, setErroSaida] = useState<string>();
+  const sair = async () => {
+    if (saindo) return;
+    setSaindo(true);
+    setErroSaida(undefined);
+    try {
+      await api.sair(sessao.token);
+      aoSair();
+    } catch {
+      setErroSaida(
+        'Não foi possível encerrar a sessão no servidor. Tente novamente ou saia apenas deste navegador.',
+      );
+    } finally {
+      setSaindo(false);
+    }
+  };
   const [sugestao, setSugestao] = useState<{ ativo: string; preco: string }>();
   const [selecionado, setSelecionado] = useState<string>();
   const ativo = selecionado ?? estado.mercado[0]?.ativo;
@@ -32,20 +57,36 @@ export function Painel({ sessao, aoSair }: Props) {
         <h1>Simulador de Bolsa</h1>
         <div className="sessao">
           {/* RNF-11: a queda aparece na tela, e o cliente reconecta sozinho */}
-          <span className={`conexao ${estado.conectado ? 'on' : 'off'}`} role="status">
-            {estado.conectado && estado.carregado
+          <span className={`conexao ${disponivel ? 'on' : 'off'}`} role="status">
+            {disponivel
               ? 'Conectado e sincronizado'
-              : 'Desconectado ou sincronizando…'}
+              : !estado.mercadoDisponivel
+                ? 'Mercado temporariamente indisponível'
+                : 'Desconectado ou sincronizando…'}
           </span>
           {estado.conectados !== undefined && (
             <span className="sutil">{estado.conectados} no mercado</span>
           )}
-          <span>{sessao.investidor.nomeUsuario}</span>
-          <button type="button" className="secundario" onClick={aoSair}>
+          <span>{sessao.investidor.nomeExibicao ?? sessao.investidor.nomeUsuario}</span>
+          <button
+            type="button"
+            className="secundario"
+            disabled={saindo}
+            onClick={() => void sair()}
+          >
             Sair
           </button>
         </div>
       </header>
+      {erroSaida && (
+        <p className="erro faixa" role="alert">
+          {erroSaida}{' '}
+          <button className="secundario" type="button" onClick={aoSair}>
+            Sair deste navegador
+          </button>
+        </p>
+      )}
+      <p className="sutil faixa">Mercado acadêmico · dinheiro, ativos e cotações simulados</p>
       {estado.erro && (
         <p className="erro faixa" role="alert">
           {estado.erro}
@@ -72,6 +113,11 @@ export function Painel({ sessao, aoSair }: Props) {
         </div>
       )}
       <main className="grade">
+        {ativo && (
+          <div className="grafico-principal">
+            <GraficoPrecos ativo={ativo} conectado={disponivel} />
+          </div>
+        )}
         <div className="coluna">
           <Mercado
             mercado={estado.mercado}
@@ -96,6 +142,24 @@ export function Painel({ sessao, aoSair }: Props) {
             disponivel={disponivel}
           />
           <Historico negocios={estado.meusNegocios} />
+          <div className="cartao">
+            <p className="sutil">
+              Ordens e negócios são recuperados do servidor em lotes de 100. Os filtros atuam sobre
+              os registros já carregados.
+            </p>
+            <button
+              type="button"
+              className="secundario"
+              disabled={carregandoAnteriores || !temAnteriores}
+              onClick={() => void carregarAnteriores()}
+            >
+              {carregandoAnteriores
+                ? 'Carregando…'
+                : temAnteriores
+                  ? 'Carregar histórico anterior'
+                  : 'Todo o histórico foi carregado'}
+            </button>
+          </div>
         </div>
         <div className="coluna">
           <NovaOrdem
@@ -105,6 +169,12 @@ export function Painel({ sessao, aoSair }: Props) {
             ordens={estado.ordens}
             disponivel={disponivel}
             investidorId={sessao.investidor.id}
+            ativoSelecionado={ativo}
+            aoSelecionarAtivo={(codigo) => {
+              setSelecionado(codigo);
+              const a = estado.mercado.find((m) => m.ativo === codigo);
+              if (a) setSugestao({ ativo: codigo, preco: a.precoAtual });
+            }}
           />
           {!estado.carregado && !estado.patrimonio ? (
             <section className="cartao">

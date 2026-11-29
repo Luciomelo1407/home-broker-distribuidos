@@ -15,14 +15,19 @@ describe('GET /mercado', () => {
 
   afterAll(() => app.close());
 
-  it('devolve os 3 ativos da migração 0002 no formato MercadoResposta', async () => {
+  it('devolve os 8 ativos do catálogo no formato MercadoResposta', async () => {
     const res = await request(app.getHttpServer()).get('/mercado');
 
     expect(res.status).toBe(200);
     expect(res.body.ativos.map((ativo: { codigo: string }) => ativo.codigo)).toEqual([
       'ABC3',
+      'ABEV3',
       'DEF4',
       'GHI3',
+      'ITUB4',
+      'PETR4',
+      'VALE3',
+      'WEGE3',
     ]);
     for (const ativo of res.body.ativos) {
       expect(ativo).toEqual({

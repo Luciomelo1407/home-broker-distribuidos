@@ -34,7 +34,10 @@ export function opcoesDoLogger(nivel: string, destino?: DestinationStream): Para
     customProps: (req: IncomingMessage) => ({ requestId: obterRequestId(req) }),
     // Só o necessário da requisição: o corpo nunca é logado (senhas em /auth)
     serializers: {
-      req: (req: { method: string; url: string }) => ({ method: req.method, url: req.url }),
+      req: (req: { method: string; url: string }) => ({
+        method: req.method,
+        url: req.url.replace(/([?&]token=)[^&]*/gi, '$1[oculto]'),
+      }),
       res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
     },
     customLogLevel: (_req: IncomingMessage, res: ServerResponse, erro?: Error) => {

@@ -27,8 +27,8 @@ data:
 
   # --- Agentes Automáticos (RF-019, RF-020, Q-03) ---
   GATEWAY_URL: 'http://gateway:3001'
-  AGENTES_CONSERVADORES: '3'
-  AGENTES_AGRESSIVOS: '2'
+  AGENTES_CONSERVADORES: '16'
+  AGENTES_AGRESSIVOS: '16'
 
   # --- Script de inicialização de papéis do Postgres (db/init/01-papeis.sh) ---
   01-papeis.sh: |

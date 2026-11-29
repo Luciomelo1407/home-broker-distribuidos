@@ -100,7 +100,14 @@ export function reducer(estado: EstadoTela, acao: Acao): EstadoTela {
         ...estado,
         falhasLeitura: { ...estado.falhasLeitura, historico: undefined },
         ordens: acao.historico.ordens.reduce(comOrdem, estado.ordens).sort((a, b) => b.id - a.id),
-        meusNegocios: acao.historico.negocios,
+        meusNegocios: [
+          ...new Map(
+            [...estado.meusNegocios, ...acao.historico.negocios].map((n) => [
+              `${n.id}-${n.ordemId}`,
+              n,
+            ]),
+          ).values(),
+        ].sort((a, b) => b.id - a.id),
       };
     case 'MERCADO':
       return {

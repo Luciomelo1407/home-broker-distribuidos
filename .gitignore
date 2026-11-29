@@ -19,3 +19,6 @@ target/
 .vscode/
 .DS_Store
 next-env.d.ts
+
+# Relatórios locais de carga
+resultados/

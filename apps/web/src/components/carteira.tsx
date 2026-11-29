@@ -38,7 +38,7 @@ export function Carteira({ saldoDisponivel, saldoReservado, posicoes, patrimonio
               <dd>{formatarDinheiro(patrimonio.patrimonio)}</dd>
             </div>
             <div>
-              <dt>Lucro / prejuízo</dt>
+              <dt>Lucro / prejuízo não realizado</dt>
               <dd className={classeDoSinal(patrimonio.lucroPrejuizo)}>
                 {formatarDinheiro(patrimonio.lucroPrejuizo, { comSinal: true })}
               </dd>
@@ -53,7 +53,9 @@ export function Carteira({ saldoDisponivel, saldoReservado, posicoes, patrimonio
             <th className="num">Disponível</th>
             <th className="num">Reservada</th>
             <th className="num">Preço médio</th>
-            <th className="num">P/L</th>
+            <th className="num" title="Resultado não realizado das posições atuais">
+              P/L não realizado
+            </th>
           </tr>
         </thead>
         <tbody>

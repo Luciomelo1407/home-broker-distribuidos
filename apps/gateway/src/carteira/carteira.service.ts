@@ -32,10 +32,13 @@ export class CarteiraService {
   }
 
   /** RF-008: ordens e negócios do investidor do token. */
-  historico(investidorId: number): Promise<HistoricoRespostaDto> {
+  historico(
+    investidorId: number,
+    cursor: { antesOrdem?: number; antesNegocio?: number } = {},
+  ): Promise<HistoricoRespostaDto> {
     return this.db.transacao(async (cliente) => {
       await cliente.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
-      return buscarHistorico(cliente, investidorId);
+      return buscarHistorico(cliente, investidorId, cursor);
     });
   }
 }

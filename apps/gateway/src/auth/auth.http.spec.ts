@@ -148,9 +148,7 @@ describe('auth e carteira pela camada HTTP, com pool controlado', () => {
     const login = await http().post('/auth/login').send({ nomeUsuario: 'ana', senha: 'senha-123' });
     expect(login.status).toBe(200);
     expect(login.body.investidor).toEqual({ id: 41, nomeUsuario: 'ana' });
-    const res = await http()
-      .get('/historico?investidorId=99')
-      .set('authorization', `Bearer ${login.body.token}`);
+    const res = await http().get('/historico').set('authorization', `Bearer ${login.body.token}`);
     expect(res.status).toBe(200);
     const consultas = cliente.query.mock.calls.filter(
       ([, parametros]: [string, unknown[]?]) => parametros,
@@ -204,5 +202,64 @@ describe('auth e carteira pela camada HTTP, com pool controlado', () => {
         [id],
       );
     }
+  });
+  it('perfil é inserido na mesma transação e não altera dotação financeira', async () => {
+    const res = await http()
+      .post('/auth/cadastro')
+      .send({
+        nomeUsuario: 'ana',
+        senha: 'senha-123',
+        perfil: {
+          nomeExibicao: 'Ana',
+          experiencia: 'iniciante',
+          objetivo: 'aprender',
+          aceitaSimulacao: true,
+        },
+      });
+    expect(res.status).toBe(201);
+    expect(cliente.query).toHaveBeenCalledWith(
+      expect.stringContaining('INSERT INTO perfis_investidor'),
+      [41, 'Ana', 'iniciante', 'aprender'],
+    );
+    expect(cliente.query).toHaveBeenLastCalledWith('COMMIT');
+  });
+  it.each([
+    { perfil: null },
+    {
+      perfil: {
+        nomeExibicao: 'Ana',
+        experiencia: 'iniciante',
+        objetivo: 'aprender',
+        aceitaSimulacao: false,
+      },
+    },
+    {
+      perfil: {
+        nomeExibicao: 'Ana',
+        experiencia: 'iniciante',
+        objetivo: 'aprender',
+        aceitaSimulacao: true,
+        saldo: '999',
+      },
+    },
+    { nomeUsuario: 'agente-conservador-99' },
+  ])('recusa perfil inválido, campos financeiros e prefixo reservado %j', async (extra) => {
+    expect(
+      (
+        await http()
+          .post('/auth/cadastro')
+          .send({ nomeUsuario: 'ana', senha: 'senha-123', ...extra })
+      ).status,
+    ).toBe(400);
+    expect(pool.connect).not.toHaveBeenCalled();
+  });
+  it('cursor rejeita tentativa de escolher identidade e valores fracionários', async () => {
+    const token = await jwt.signAsync({ sub: 41 });
+    for (const q of ['investidorId=99', 'antesOrdem=-1', 'antesNegocio=1.5']) {
+      expect(
+        (await http().get(`/historico?${q}`).set('authorization', `Bearer ${token}`)).status,
+      ).toBe(400);
+    }
+    expect(pool.connect).not.toHaveBeenCalled();
   });
 });

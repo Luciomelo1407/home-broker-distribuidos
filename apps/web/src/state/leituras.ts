@@ -4,7 +4,13 @@ import type { Acao, FonteLeitura } from './reducer';
 /** RF-004: respostas anteriores à troca de sessão e consultas superadas são descartadas. */
 export class LeiturasPainel {
   private ativa = true;
-  private versoes: Record<FonteLeitura, number> = { carteira: 0, historico: 0, mercado: 0 };
+  private cursor?: { antesOrdem: number; antesNegocio: number };
+  private versoes: Record<FonteLeitura | 'anteriores', number> = {
+    carteira: 0,
+    historico: 0,
+    mercado: 0,
+    anteriores: 0,
+  };
 
   constructor(
     private readonly token: string,
@@ -32,8 +38,34 @@ export class LeiturasPainel {
     return this.buscar(
       'historico',
       () => this.cliente.historico(this.token),
-      (historico) => ({ tipo: 'HISTORICO', historico }),
+      (historico) => {
+        if (!this.cursor) this.atualizarCursor(historico);
+        return { tipo: 'HISTORICO', historico };
+      },
     );
+  }
+
+  private atualizarCursor(h: Awaited<ReturnType<typeof api.historico>>) {
+    this.cursor = {
+      antesOrdem: h.ordens.length ? Math.min(...h.ordens.map((o) => o.id)) : 0,
+      antesNegocio: h.negocios.length ? Math.min(...h.negocios.map((n) => n.id)) : 0,
+    };
+  }
+
+  async anteriores(): Promise<boolean> {
+    if (!this.cursor || !this.ativa) return true;
+    let temMais = true;
+    await this.buscar(
+      'historico',
+      () => this.cliente.historico(this.token, this.cursor),
+      (h) => {
+        this.atualizarCursor(h);
+        temMais = h.ordens.length === 100 || new Set(h.negocios.map((n) => n.id)).size === 100;
+        return { tipo: 'HISTORICO', historico: h };
+      },
+      'anteriores',
+    );
+    return temMais;
   }
 
   mercado(): Promise<void> {
@@ -48,13 +80,14 @@ export class LeiturasPainel {
     fonte: FonteLeitura,
     buscar: () => Promise<T>,
     sucesso: (valor: T) => Acao,
+    canal: FonteLeitura | 'anteriores' = fonte,
   ): Promise<void> {
-    const versao = ++this.versoes[fonte];
+    const versao = ++this.versoes[canal];
     try {
       const valor = await buscar();
-      if (this.ativa && versao === this.versoes[fonte]) this.emitir(sucesso(valor));
+      if (this.ativa && versao === this.versoes[canal]) this.emitir(sucesso(valor));
     } catch (erro) {
-      if (!this.ativa || versao !== this.versoes[fonte]) return;
+      if (!this.ativa || versao !== this.versoes[canal]) return;
       if (erro instanceof ErroApi && erro.status === 401) {
         this.cancelar();
         this.perderSessao();

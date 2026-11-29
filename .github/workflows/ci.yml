@@ -28,6 +28,7 @@ jobs:
       - run: pnpm -r typecheck
       # T-14 (lado TS) roda aqui, junto com os testes de packages/contracts
       - run: pnpm -r test
+      - run: pnpm test:carga
 
   rust:
     runs-on: ubuntu-latest

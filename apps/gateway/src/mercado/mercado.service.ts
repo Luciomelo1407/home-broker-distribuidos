@@ -3,6 +3,8 @@ import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nest
 import type { Subscription } from 'rxjs';
 import { BusService } from '../bus/bus.service';
 import { DatabaseService } from '../database/database.service';
+import { buscarPrecos } from './historico-precos';
+import type { PeriodoGrafico } from '@bolsa/contracts';
 import { listarAtivos } from './mercado.queries';
 
 type AtivoDoMercado = MercadoRespostaDto['ativos'][number];
@@ -17,6 +19,10 @@ export class MercadoService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(MercadoService.name);
   private readonly ativos = new Map<string, AtivoDoMercado>();
   private assinatura?: Subscription;
+  private readonly cachePrecos = new Map<
+    string,
+    { expira: number; promessa: ReturnType<typeof buscarPrecos> }
+  >();
 
   constructor(
     private readonly db: DatabaseService,
@@ -41,6 +47,24 @@ export class MercadoService implements OnModuleInit, OnModuleDestroy {
     for (const linha of await listarAtivos(this.db)) {
       this.ativos.set(linha.codigo, { ...linha, volume: Number(linha.volume) });
     }
+  }
+
+  historico(ativo: string, periodo: PeriodoGrafico) {
+    const chave = `${ativo}:${periodo}`;
+    const atual = this.cachePrecos.get(chave);
+    if (atual && atual.expira > Date.now()) return atual.promessa;
+    const promessa = buscarPrecos(this.db, ativo, periodo);
+    const entrada = { expira: Number.POSITIVE_INFINITY, promessa };
+    this.cachePrecos.set(chave, entrada);
+    void promessa.then(
+      () => {
+        entrada.expira = Date.now() + 1500;
+      },
+      () => {
+        if (this.cachePrecos.get(chave) === entrada) this.cachePrecos.delete(chave);
+      },
+    );
+    return promessa;
   }
 
   /** RF-006: preço atual, de referência, variação % e volume de cada ativo. */

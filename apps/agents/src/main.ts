@@ -15,7 +15,7 @@ const agentes = [
 ].map(
   // Mesmo nome que o seed do Gateway dá (auth/seed-agentes.ts)
   ([perfil, n, estrategia]) =>
-    new Agente(config.gatewayUrl, `agente-${perfil}-${n}`, config.senha, estrategia),
+    new Agente(config.gatewayUrl, `agente-${perfil}-${n}`, config.senha, estrategia, n - 1),
 );
 
 log({

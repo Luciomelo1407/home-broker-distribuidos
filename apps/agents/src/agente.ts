@@ -23,6 +23,7 @@ export class Agente {
   private readonly nome: string;
   private readonly senha: string;
   private readonly estrategia: Estrategia;
+  private readonly indiceAtivo?: number;
   private readonly precos: Record<string, string> = {};
   private readonly variacoes: Record<string, string> = {};
   private precosAnteriores: Record<string, string> = {};
@@ -38,11 +39,18 @@ export class Agente {
   private sessao = 0;
   private recebeuSnapshot = false;
 
-  constructor(gatewayUrl: string, nome: string, senha: string, estrategia: Estrategia) {
+  constructor(
+    gatewayUrl: string,
+    nome: string,
+    senha: string,
+    estrategia: Estrategia,
+    indiceAtivo?: number,
+  ) {
     this.cliente = new ClienteGateway(gatewayUrl);
     this.nome = nome;
     this.senha = senha;
     this.estrategia = estrategia;
+    this.indiceAtivo = indiceAtivo;
   }
 
   /** Entra e começa a negociar; tenta de novo sozinho se o Gateway cair. */
@@ -185,8 +193,11 @@ export class Agente {
 
     const carteira = await this.cliente.carteira();
     if (sessao !== this.sessao || this.parado) return;
+    const todos = Object.keys(this.precos).sort();
+    const designado =
+      this.indiceAtivo === undefined ? undefined : todos[this.indiceAtivo % todos.length];
     const mercado: VisaoDoMercado = {
-      precos: { ...this.precos },
+      precos: designado ? { [designado]: this.precos[designado]! } : { ...this.precos },
       precosAnteriores: this.precosAnteriores,
       variacoes: { ...this.variacoes },
       livros: this.livros,

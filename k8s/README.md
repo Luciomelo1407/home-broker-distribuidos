@@ -1,5 +1,10 @@
 # Guia de Deploy e Testes no Kubernetes (`k8s/`)
 
+Atualização Dev 4 (30/11): reconstruir as imagens para a migração 0005, o cadastro em etapas e
+os gráficos. O ConfigMap agora configura 16 conservadores + 16 agressivos. O frontend encaminha
+`/api` ao Gateway, inclusive o WebSocket. Os resultados abaixo são históricos, anteriores a essa
+alteração. A nova carga e seus limites estão em [load-tests/README.md](../load-tests/README.md).
+
 Este diretório contém os manifestos declarativos Kubernetes (gerenciados via **Kustomize**) para execução do **Simulador de Bolsa de Valores Multiplayer** com suporte a escalabilidade horizontal na borda (`gateway`), isolamento de recursos (`requests`/`limits`), tolerância a falhas (_Self-Healing_) e observabilidade com Prometheus.
 
 ---
@@ -126,7 +131,7 @@ kubectl logs -n simulador-bolsa deployment/engine --tail=20
 Exponha a porta do `Service` do Gateway (`3001`) e execute o `k6`:
 
 ```bash
-# 1. Redirecionar a porta do Service do Gateway (balanceando entre as réplicas ativas)
+# 1. Redirecionar para acesso local (usa um Pod; não comprova balanceamento entre réplicas)
 kubectl port-forward -n simulador-bolsa svc/gateway 3001:3001 &
 
 # 2. Rodar o k6 (No Linux use --network host; no Windows/macOS use host.docker.internal)

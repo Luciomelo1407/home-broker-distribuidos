@@ -40,7 +40,15 @@ export interface RespostaErroDto {
   requestId: string;
 }
 
+export interface PerfilCadastroDto {
+  nomeExibicao: string;
+  experiencia: 'iniciante' | 'intermediario' | 'avancado';
+  objetivo: 'aprender' | 'praticar';
+  aceitaSimulacao: true;
+}
+
 export interface AuthCadastroRequisicaoDto {
+  perfil?: PerfilCadastroDto;
   nomeUsuario: string;
   senha: string;
 }
@@ -59,6 +67,7 @@ export interface AuthLoginRequisicaoDto {
 export interface AuthLoginRespostaDto {
   token: string;
   investidor: {
+    nomeExibicao?: string;
     id: number;
     nomeUsuario: string;
   };
@@ -213,4 +222,21 @@ export interface ResultadoOrdem {
   ordensAtualizadas: OrdemRespostaDto[];
   negocios: NegocioDto[];
   mercado: AtivoMercadoDto[];
+}
+
+export type PeriodoGrafico = '5m' | '30m' | 'tudo';
+export interface PontoPrecoDto {
+  momento: string;
+  abertura: string;
+  maxima: string;
+  minima: string;
+  fechamento: string;
+  volume: number;
+  negocios: number;
+}
+export interface HistoricoPrecosDto {
+  ativo: string;
+  periodo: PeriodoGrafico;
+  intervaloSegundos: number;
+  pontos: PontoPrecoDto[];
 }

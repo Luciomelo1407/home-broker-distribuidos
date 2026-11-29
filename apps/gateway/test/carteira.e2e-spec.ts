@@ -31,9 +31,18 @@ describe('GET /carteira', () => {
     const preco = (codigo: string): number =>
       Number(mercado.body.ativos.find((a: { codigo: string }) => a.codigo === codigo).precoAtual);
     const centavos = (valor: number) => Math.round(valor * 100);
-    const ativos = ['ABC3', 'DEF4', 'GHI3'];
+    const ativos = ['ABC3', 'ABEV3', 'DEF4', 'GHI3', 'ITUB4', 'PETR4', 'VALE3', 'WEGE3'];
     // 0004_preco_medio_inicial: as ações do cadastro entram com o preço inicial do ativo
-    const inicial: Record<string, string> = { ABC3: '25.00', DEF4: '100.00', GHI3: '10.00' };
+    const inicial: Record<string, string> = {
+      ABC3: '25.00',
+      DEF4: '100.00',
+      GHI3: '10.00',
+      ABEV3: '13.00',
+      ITUB4: '32.00',
+      PETR4: '38.00',
+      VALE3: '62.00',
+      WEGE3: '45.00',
+    };
     expect(res.body).toEqual({
       saldoDisponivel: '100000.00',
       saldoReservado: '0.00',

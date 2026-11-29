@@ -1,6 +1,7 @@
 import type { MercadoRespostaDto } from '@bolsa/contracts';
-import { Controller, Get, HttpStatus, Param } from '@nestjs/common';
+import { Controller, Get, HttpStatus, Param, Query } from '@nestjs/common';
 import { AppError, CodigoErro } from '../common/app-error';
+import { ConsultaPrecos } from './historico-precos';
 import { LivroService } from './livro.service';
 import type { LivroDto } from './mercado.queries';
 import { MercadoService } from './mercado.service';
@@ -16,6 +17,13 @@ export class MercadoController {
   @Get()
   listar(): MercadoRespostaDto {
     return this.mercado.listar();
+  }
+
+  @Get('historico/:ativo')
+  historico(@Param('ativo') ativo: string, @Query() consulta: ConsultaPrecos) {
+    if (!this.livros.livro(ativo))
+      throw new AppError(CodigoErro.NAO_ENCONTRADO, 404, 'ativo inexistente');
+    return this.mercado.historico(ativo, consulta.periodo);
   }
 
   /** RF-007: os 5 melhores níveis de compra e de venda do ativo, agregados por preço. */

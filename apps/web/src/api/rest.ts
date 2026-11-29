@@ -1,5 +1,8 @@
 import type {
   AuthCadastroRespostaDto,
+  PerfilCadastroDto,
+  HistoricoPrecosDto,
+  PeriodoGrafico,
   AuthLoginRespostaDto,
   CarteiraRespostaDto,
   CriarOrdemRequisicaoDto,
@@ -106,16 +109,21 @@ async function chamar<T>(
 }
 
 export const api = {
-  cadastrar: (nomeUsuario: string, senha: string) =>
+  cadastrar: (nomeUsuario: string, senha: string, perfil?: PerfilCadastroDto) =>
     chamar<AuthCadastroRespostaDto>('/auth/cadastro', {
       method: 'POST',
-      body: JSON.stringify({ nomeUsuario, senha }),
+      body: JSON.stringify({ nomeUsuario, senha, ...(perfil ? { perfil } : {}) }),
     }),
   entrar: (nomeUsuario: string, senha: string) =>
     chamar<AuthLoginRespostaDto>('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ nomeUsuario, senha }),
     }),
+  sair: (token: string) => chamar<{ encerrada: true }>('/auth/logout', { method: 'POST', token }),
+  precos: (ativo: string, periodo: PeriodoGrafico) =>
+    chamar<HistoricoPrecosDto>(
+      `/mercado/historico/${encodeURIComponent(ativo)}?periodo=${periodo}`,
+    ),
   carteira: (token: string) => chamar<CarteiraRespostaDto>('/carteira', { token }),
   mercado: () => chamar<MercadoRespostaDto>('/mercado'),
   enviarOrdem: async (token: string, ordem: CriarOrdemRequisicaoDto) =>
@@ -133,5 +141,9 @@ export const api = {
     }),
   consultarOrdem: async (token: string, id: number) =>
     validarOrdem(await chamar<OrdemRespostaDto>(`/ordens/${id}`, { token }), { id }),
-  historico: (token: string) => chamar<HistoricoRespostaDto>('/historico', { token }),
+  historico: (token: string, cursor?: { antesOrdem: number; antesNegocio: number }) =>
+    chamar<HistoricoRespostaDto>(
+      `/historico${cursor ? `?antesOrdem=${cursor.antesOrdem}&antesNegocio=${cursor.antesNegocio}` : ''}`,
+      { token },
+    ),
 };
