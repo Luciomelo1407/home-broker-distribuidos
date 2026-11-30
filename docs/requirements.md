@@ -4,8 +4,8 @@
 **Disciplina:** Sistemas Distribuídos (COMP0470) — UFS — Prof. Rafael Oliveira Vasconcelos
 **Versão:** 1.0
 **Data:** 30/09/2026
-**Autor(es):** [nomes do grupo — máx. 6]
-**Status:** Rascunho
+**Autor(es):** Artur Vinícius Santos de Lima; Brenno Phelipe Silva dos Santos; Lúcio Santos Melo; Maria Luiza Costa Andrade
+**Status:** Base de requisitos; implementação e validação atual em `fechamento-dev4.md`
 
 ---
 
@@ -212,7 +212,7 @@ Coluna/campo **Entrega**: P1 = protótipo de 21/10; P2 = entrega final de 30/11.
 #### 3.1.6 Agentes automatizados
 
 **RF-019** — Agentes negociando
-- **Descrição:** O sistema deve executar pelo menos 5 agentes que enviam ordens de compra e venda periodicamente, com preços próximos ao preço atual do ativo, seguindo as mesmas regras e validações dos humanos.
+- **Descrição:** O sistema deve executar pelo menos 5 agentes (32 na configuração de demonstração) que enviam ordens de compra e venda periodicamente, com preços próximos ao preço atual do ativo, seguindo as mesmas regras e validações dos humanos.
 - **Prioridade:** Must — **Entrega:** P2 — **Ref.:** R10
 - **Critério de aceite:** com nenhum humano conectado, ocorrem negócios e o preço dos ativos varia ao longo de 1 minuto.
 
@@ -323,6 +323,11 @@ Coluna/campo **Entrega**: P1 = protótipo de 21/10; P2 = entrega final de 30/11.
 | ABC3 | ABC Tecnologia | R$ 25,00 |
 | DEF4 | DEF Energia | R$ 100,00 |
 | GHI3 | GHI Varejo | R$ 10,00 |
+| ABEV3 | Bebidas Brasil (simulada) | R$ 13,00 |
+| ITUB4 | Banco Digital (simulada) | R$ 32,00 |
+| PETR4 | Petróleo Brasil (simulada) | R$ 38,00 |
+| VALE3 | Mineração Brasil (simulada) | R$ 62,00 |
+| WEGE3 | Motores e Automação (simulada) | R$ 45,00 |
 
 ### Apêndice C — Questões em aberto
 | ID | Questão | Dono | Prazo | O que trava |

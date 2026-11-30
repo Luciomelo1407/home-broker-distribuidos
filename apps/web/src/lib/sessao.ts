@@ -6,7 +6,7 @@ export const CHAVE_SESSAO = 'bolsa.sessao';
 
 export interface Sessao {
   token: string;
-  investidor: { id: number; nomeUsuario: string };
+  investidor: { id: number; nomeUsuario: string; nomeExibicao?: string };
 }
 
 export function lerSessao(): Sessao | undefined {

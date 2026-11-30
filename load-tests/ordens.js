@@ -12,10 +12,6 @@ import { Counter, Trend } from 'k6/metrics';
 const GATEWAY = __ENV.GATEWAY || 'http://localhost:3001';
 const VUS = Number(__ENV.VUS || 5);
 
-// Preço inicial de cada ativo (0002_ativos.sql). As ordens saem até 2% em volta dele, para
-// que compras e vendas de investidores diferentes se cruzem e virem negócios.
-const ATIVOS = { ABC3: 25, DEF4: 100, GHI3: 10 };
-
 export const options = {
   scenarios: {
     ordens: { executor: 'constant-vus', vus: VUS, duration: __ENV.DURACAO || '30s' },
@@ -44,14 +40,20 @@ export function setup() {
     const login = http.post(`${GATEWAY}/auth/login`, credenciais, json);
     tokens.push(login.json('token'));
   }
-  return { tokens };
+  const mercado = http.get(`${GATEWAY}/mercado`);
+  if (mercado.status !== 200 || tokens.some((t) => typeof t !== 'string'))
+    throw new Error('Preparação da carga falhou');
+  return {
+    tokens,
+    ativos: Object.fromEntries(mercado.json('ativos').map((a) => [a.codigo, Number(a.precoAtual)])),
+  };
 }
 
-export default function ({ tokens }) {
+export default function ({ tokens, ativos }) {
   const token = tokens[(__VU - 1) % tokens.length];
-  const codigos = Object.keys(ATIVOS);
+  const codigos = Object.keys(ativos);
   const ativo = codigos[Math.floor(Math.random() * codigos.length)];
-  const preco = ATIVOS[ativo] * (0.98 + Math.random() * 0.04);
+  const preco = ativos[ativo] * (0.98 + Math.random() * 0.04);
 
   const res = http.post(
     `${GATEWAY}/ordens`,

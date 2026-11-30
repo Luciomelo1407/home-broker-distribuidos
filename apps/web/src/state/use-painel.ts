@@ -1,7 +1,7 @@
 'use client';
 
 import type { CriarOrdemRequisicaoDto, OrdemRespostaDto } from '@bolsa/contracts';
-import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { api, ErroApi } from '../api/rest';
 import { LeiturasPainel } from './leituras';
 import { conectarWs } from '../api/ws';
@@ -40,6 +40,9 @@ function useAgendada(buscar: () => void, ms: number): [() => void, () => void] {
 export function usePainel(sessao: Sessao, aoPerderSessao: () => void) {
   const [estado, despachar] = useReducer(reducer, estadoInicial);
 
+  const [carregandoAnteriores, setCarregandoAnteriores] = useState(false);
+  const [temAnteriores, setTemAnteriores] = useState(true);
+  const carregando = useRef(false);
   const leituras = useRef<LeiturasPainel | undefined>(undefined);
   const buscarCarteira = useCallback(() => {
     void leituras.current?.carteira();
@@ -142,5 +145,27 @@ export function usePainel(sessao: Sessao, aoPerderSessao: () => void) {
       throw erro;
     }
   };
-  return { estado, enviarOrdem, cancelarOrdem, consultarOrdem, recarregar };
+  const carregarAnteriores = async () => {
+    const atual = leituras.current;
+    if (carregando.current || !atual) return;
+    carregando.current = true;
+    setCarregandoAnteriores(true);
+    try {
+      const mais = await atual.anteriores();
+      if (atual.estaAtiva()) setTemAnteriores(mais);
+    } finally {
+      carregando.current = false;
+      if (atual.estaAtiva()) setCarregandoAnteriores(false);
+    }
+  };
+  return {
+    estado,
+    enviarOrdem,
+    cancelarOrdem,
+    consultarOrdem,
+    recarregar,
+    carregarAnteriores,
+    carregandoAnteriores,
+    temAnteriores,
+  };
 }

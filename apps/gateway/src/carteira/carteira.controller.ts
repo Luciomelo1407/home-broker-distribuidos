@@ -1,6 +1,7 @@
 import type { CarteiraRespostaDto, HistoricoRespostaDto } from '@bolsa/contracts';
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { UsuarioAtual, type UsuarioAutenticado } from '../common/usuario-atual';
+import { HistoricoConsulta } from './historico-consulta';
 import { CarteiraService } from './carteira.service';
 
 @Controller()
@@ -15,7 +16,10 @@ export class CarteiraController {
 
   /** RF-008: histórico de ordens e negócios de quem está logado. */
   @Get('historico')
-  historico(@UsuarioAtual() usuario: UsuarioAutenticado): Promise<HistoricoRespostaDto> {
-    return this.carteira.historico(usuario.id);
+  historico(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Query() cursor: HistoricoConsulta,
+  ): Promise<HistoricoRespostaDto> {
+    return this.carteira.historico(usuario.id, cursor);
   }
 }

@@ -17,6 +17,15 @@ function preparar(falharPosicoes = false) {
         existentes.add(nome);
         return { rows: [{ id: existentes.size }] };
       }
+      if (sql.includes('SELECT tipo::text'))
+        return {
+          rows: [
+            {
+              tipo: 'agente',
+              perfil: String(parametros[0]).includes('agressivo') ? 'agressivo' : 'conservador',
+            },
+          ],
+        };
       if (sql.includes('INSERT INTO posicoes') && falharPosicoes)
         throw new Error('posições indisponíveis');
       return { rows: [] };

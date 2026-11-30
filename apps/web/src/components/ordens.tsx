@@ -3,6 +3,7 @@
 import type { OrdemResumoDto, OrdemRespostaDto } from '@bolsa/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { ErroApi, resultadoIncerto } from '../api/rest';
+import { useFiltro } from './filtros-historico';
 import { formatarDinheiro, formatarQuantidade } from '../lib/formato';
 
 const STATUS: Record<OrdemResumoDto['status'], string> = {
@@ -32,6 +33,7 @@ interface Props {
  * abertas e parciais podem ser canceladas (RF-012): o resto volta como reserva liberada.
  */
 export function Ordens({ ordens, cancelar, consultar, disponivel }: Props) {
+  const filtro = useFiltro(ordens);
   const [cancelando, setCancelando] = useState<number>();
   const [erro, setErro] = useState<string>();
   const [incerta, setIncerta] = useState<number>();
@@ -98,6 +100,7 @@ export function Ordens({ ordens, cancelar, consultar, disponivel }: Props) {
   return (
     <section className="cartao">
       <h2>Minhas ordens</h2>
+      {filtro.controles}
       {incerta !== undefined && (
         <p className="erro" role="status">
           Cancelamento da ordem #{incerta} ainda não confirmado.{' '}
@@ -127,7 +130,7 @@ export function Ordens({ ordens, cancelar, consultar, disponivel }: Props) {
             </tr>
           </thead>
           <tbody>
-            {ordens.map((o) => (
+            {filtro.linhas.map((o) => (
               <tr key={o.id}>
                 <td>{o.id}</td>
                 <td>{o.ativo}</td>
@@ -165,6 +168,7 @@ export function Ordens({ ordens, cancelar, consultar, disponivel }: Props) {
           </tbody>
         </table>
       )}
+      {filtro.paginacao}
     </section>
   );
 }

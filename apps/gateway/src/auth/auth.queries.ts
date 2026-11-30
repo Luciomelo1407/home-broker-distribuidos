@@ -3,6 +3,7 @@ import type { Executor } from '../database/database.service';
 export interface LinhaLogin {
   id: number;
   senhaHash: string;
+  nomeExibicao?: string | null;
 }
 
 /**
@@ -43,7 +44,9 @@ export async function buscarParaLogin(
   nomeUsuario: string,
 ): Promise<LinhaLogin | undefined> {
   const { rows } = await db.query<LinhaLogin>(
-    'SELECT id, senha_hash AS "senhaHash" FROM investidores WHERE nome_usuario = $1',
+    `SELECT i.id, i.senha_hash AS "senhaHash", p.nome_exibicao AS "nomeExibicao"
+     FROM investidores i LEFT JOIN perfis_investidor p ON p.investidor_id=i.id
+     WHERE i.nome_usuario=$1`,
     [nomeUsuario],
   );
   return rows[0];

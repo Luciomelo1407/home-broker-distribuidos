@@ -352,3 +352,87 @@ button.pequeno {
 .spread strong {
   color: var(--texto);
 }
+
+/* Leitura confortável em computadores e tablets. */
+body {
+  font-size: 16px;
+}
+label,
+th {
+  font-size: 0.875rem;
+}
+.grafico-principal {
+  grid-column: 1 / -1;
+}
+.grafico svg {
+  width: 100%;
+  max-height: 370px;
+  display: block;
+  touch-action: pan-y;
+}
+.grafico svg text {
+  fill: var(--sutil);
+  font-size: 12px;
+}
+.linha-grade {
+  stroke: var(--borda);
+  stroke-dasharray: 4 4;
+}
+.linha-preco {
+  fill: none;
+  stroke: var(--destaque);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+.ponto-preco {
+  fill: var(--destaque);
+}
+.barra-volume {
+  fill: var(--destaque);
+  opacity: 0.25;
+}
+.periodos,
+.filtros,
+.paginacao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+.filtros {
+  margin-bottom: 0.75rem;
+}
+.paginacao {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  justify-content: space-between;
+}
+.periodos button[aria-pressed='true'] {
+  color: var(--destaque);
+  border-color: var(--destaque);
+}
+.detalhe-grafico {
+  min-height: 2.5em;
+}
+.aviso {
+  color: var(--aviso);
+}
+.aceite {
+  display: flex;
+  align-items: start;
+  gap: 0.6rem;
+}
+.aceite input {
+  margin-top: 0.25rem;
+}
+.etapas {
+  font-size: 0.875rem;
+  color: var(--sutil);
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.9rem;
+}

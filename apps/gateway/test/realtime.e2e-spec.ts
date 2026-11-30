@@ -114,7 +114,16 @@ describe('WebSocket /ws', () => {
     expect(snapshot.dados.saldo).toBe('100000.00');
     expect(snapshot.dados.posicoes).toHaveLength(3);
     expect(snapshot.dados.ordensAbertas).toEqual([]);
-    expect(snapshot.dados.mercado.map((m) => m.ativo)).toEqual(['ABC3', 'DEF4', 'GHI3']);
+    expect(snapshot.dados.mercado.map((m) => m.ativo)).toEqual([
+      'ABC3',
+      'ABEV3',
+      'DEF4',
+      'GHI3',
+      'ITUB4',
+      'PETR4',
+      'VALE3',
+      'WEGE3',
+    ]);
     await expect(esperar('PRESENCA')).resolves.toMatchObject({
       dados: { conectados: expect.any(Number) },
     });

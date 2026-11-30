@@ -53,6 +53,14 @@ export class SeedAgentes implements OnApplicationBootstrap {
               this.config.get('ACOES_INICIAIS', { infer: true }),
             );
           }
+          if (novo === undefined) {
+            const existente = await cliente.query<{ tipo: string; perfil: string }>(
+              'SELECT tipo::text AS tipo, perfil::text AS perfil FROM investidores WHERE nome_usuario=$1',
+              [nomeDoAgente(perfil, n)],
+            );
+            if (existente.rows[0]?.tipo !== 'agente' || existente.rows[0]?.perfil !== perfil)
+              throw new Error('nome reservado a agente ocupado por uma conta incompatível');
+          }
           return novo;
         });
         if (id !== undefined) criados++;

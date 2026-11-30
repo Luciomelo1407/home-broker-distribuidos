@@ -7,6 +7,7 @@ import type {
   OrdemResumoDto,
 } from '@bolsa/contracts';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { formatarCentavos, formatarDinheiro, paraCentavos } from '../lib/formato';
 import { ErroApi } from '../api/rest';
 import { prepararOrdem, TentativaOrdem } from '../lib/tentativa-ordem';
 
@@ -17,6 +18,8 @@ interface Props {
   ordens: OrdemResumoDto[];
   disponivel: boolean;
   investidorId: number;
+  ativoSelecionado?: string;
+  aoSelecionarAtivo?: (ativo: string) => void;
 }
 
 const MOTIVOS: Record<string, string> = {
@@ -27,7 +30,16 @@ const MOTIVOS: Record<string, string> = {
 };
 
 /** RF-009/RF-010: ordem limitada. A validação aqui é só conforto; quem decide é o Gateway. */
-export function NovaOrdem({ ativos, sugestao, enviar, ordens, disponivel, investidorId }: Props) {
+export function NovaOrdem({
+  ativos,
+  sugestao,
+  enviar,
+  ordens,
+  disponivel,
+  investidorId,
+  ativoSelecionado,
+  aoSelecionarAtivo,
+}: Props) {
   const [ativo, setAtivo] = useState(ativos[0] ?? '');
   const [lado, setLado] = useState<LadoOrdem>('COMPRA');
   const [quantidade, setQuantidade] = useState('100');
@@ -36,6 +48,9 @@ export function NovaOrdem({ ativos, sugestao, enviar, ordens, disponivel, invest
   const [enviando, setEnviando] = useState(false);
   const tentativa = useRef(new TentativaOrdem());
   const [incerta, setIncerta] = useState(false);
+  useEffect(() => {
+    if (ativoSelecionado && !tentativa.current.estaOcupada()) setAtivo(ativoSelecionado);
+  }, [ativoSelecionado, incerta, enviando]);
 
   useEffect(() => {
     try {
@@ -45,6 +60,7 @@ export function NovaOrdem({ ativos, sugestao, enviar, ordens, disponivel, invest
       );
       if (anterior) {
         setAtivo(anterior.ativo);
+        aoSelecionarAtivo?.(anterior.ativo);
         setLado(anterior.lado);
         setQuantidade(String(anterior.quantidade));
         setPreco(anterior.preco);
@@ -114,6 +130,15 @@ export function NovaOrdem({ ativos, sugestao, enviar, ordens, disponivel, invest
     }
   }
 
+  let estimativa: string | undefined;
+  try {
+    if (/^[0-9]+$/.test(quantidade) && /^[0-9]+([.,][0-9]{1,2})?$/.test(preco))
+      estimativa = formatarDinheiro(
+        formatarCentavos(paraCentavos(preco.replace(',', '.')) * BigInt(quantidade)),
+      );
+  } catch {
+    /* Campos ainda incompletos. */
+  }
   return (
     <section className="cartao">
       <h2>Nova ordem</h2>
@@ -148,7 +173,10 @@ export function NovaOrdem({ ativos, sugestao, enviar, ordens, disponivel, invest
           Ativo
           <select
             value={ativo}
-            onChange={(e) => setAtivo(e.target.value)}
+            onChange={(e) => {
+              setAtivo(e.target.value);
+              aoSelecionarAtivo?.(e.target.value);
+            }}
             disabled={enviando || incerta || !disponivel}
             required
           >
@@ -180,6 +208,13 @@ export function NovaOrdem({ ativos, sugestao, enviar, ordens, disponivel, invest
             required
           />
         </label>
+        <p className="estimativa">
+          Valor limite estimado: <strong>{estimativa ?? '—'}</strong>
+          <br />
+          <span className="sutil">
+            A execução pode ocorrer a preço melhor. A validação é feita pelo servidor.
+          </span>
+        </p>
         <button type="submit" disabled={enviando || !ativo || !disponivel}>
           {enviando
             ? 'Enviando…'

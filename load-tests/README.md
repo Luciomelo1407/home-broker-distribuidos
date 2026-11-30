@@ -1,44 +1,100 @@
-# Testes de carga (k6)
+# Testes de carga, recursos e consistência
 
-Roteiros para o RNF-04 e o CA-04. Rodam com a imagem oficial do k6, sem instalar nada:
+## Matriz principal no Linux
+
+Pré-requisitos: Node 24.9+, Docker Compose e o projeto completo executando. Use uma base de
+teste separada da demonstração: a carga cria investidores e operações, sem apagar dados.
+Não mude a dotação inicial entre rodadas. Na raiz:
 
 ```bash
-docker compose up -d --build            # sistema inteiro de pé
-docker run --rm --network host -v "$PWD/load-tests:/scripts" grafana/k6 \
-  run -e VUS=50 -e DURACAO=1m /scripts/ordens.js
-docker compose exec -T postgres psql -U postgres -d bolsa < load-tests/conferencia.sql
+node scripts/iniciar-demo.mjs
+node load-tests/matriz.mjs
 ```
 
-| Arquivo           | O que faz                                                                                                                                          |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ordens.js`       | `VUS` investidores novos enviando ordens limitadas aleatórias (±2% do preço inicial) pelo REST. Threshold do RNF-03: p95 ≤ 500 ms.                 |
-| `tempo-real.mjs`  | RNF-02: abre N Home Brokers (WebSocket) e mede o atraso de cada `NEGOCIO` desde o `executado_em` gravado pelo Motor. Rode junto com o `ordens.js`. |
-| `conferencia.sql` | Conservação de dinheiro e ações, reservas iguais ao livro e nada negativo (base do T-15).                                                          |
+A primeira etapa sobe o sistema, configura 32 NPCs e aguarda negócios nos oito ativos.
+A segunda executa cenários de 5, 20 e 50 clientes, durante 60 segundos cada, coleta CPU/memória
+dos contêineres do projeto e executa a auditoria financeira. Os NPCs são adicionais aos clientes.
 
-O `--network host` só funciona no Linux. No Mac/Windows, use `-e GATEWAY=http://host.docker.internal:3001`.
+```bash
+# Mais duração por cenário:
+SEGUNDOS=120 node load-tests/matriz.mjs
+# Um cenário por vez:
+CENARIOS=50 SEGUNDOS=60 node load-tests/matriz.mjs
+# Somente o gerador, inclusive contra cluster/serviço em outra máquina:
+GATEWAY=http://localhost:3000/api VUS=20 SEGUNDOS=60 node load-tests/carga-completa.mjs
+```
 
-## Primeira medição (M5), 21/10/2026
+A matriz usa `.env` para porta e dotações; variáveis já exportadas têm precedência.
+O gerador isolado usa `GATEWAY`, ou `http://localhost:3001` por padrão. Parâmetros inválidos
+são recusados. A preparação das contas é medida separadamente e não entra no p95 das ordens.
+Não execute várias matrizes ao mesmo tempo contra a mesma base.
 
-Máquina de desenvolvimento do Dev 1, não a da demo (D-03 continua em aberto). Sistema inteiro no
-compose, banco recém-criado, 20 s por rodada.
+O teste isolado cria uma conexão WebSocket por cliente, envia ordens com UUIDs exclusivos,
+consulta carteiras e gráficos, observa snapshots e negociações e registra recusas financeiras
+separadamente de erros HTTP/rede. O catálogo/preços são descobertos na API: não há três códigos
+fixos no gerador. As credenciais de teste não são escritas nos relatórios.
 
-| Usuários | Ordens/s | Confirmação p95 | Máx.   | Falhas | Conferência |
-| -------- | -------- | --------------- | ------ | ------ | ----------- |
-| 5        | 14       | 14 ms           | 46 ms  | 0%     | —           |
-| 20       | ~55      | 14 ms           | 109 ms | 0%     | —           |
-| 50       | 126      | 18 ms           | 240 ms | 0%     | confere     |
+## Resultados produzidos
 
-A conferência rodou depois da rodada de 50 (3.161 ordens, 2.127 negócios no banco): dinheiro, ações
-dos três ativos e reservas batem, e nada ficou negativo.
+| Arquivo                                          | Conteúdo                                                                  |
+| ------------------------------------------------ | ------------------------------------------------------------------------- |
+| `ambiente.json`                                  | CPU, RAM, sistema, Node, Compose, duração e NPCs configurados             |
+| `carga-5.json`, `carga-20.json`, `carga-50.json` | Latências, erros, throughput, snapshots, eventos e atividade por ativo    |
+| `console-N.txt`                                  | Saída do cenário, inclusive falhas de preparação                          |
+| `docker-stats.json`                              | Amostras brutas de recursos apenas dos contêineres do projeto             |
+| `recursos-resumo.json`                           | Média e máximo de CPU e memória por contêiner                             |
+| `auditoria.txt`                                  | Dinheiro, ações, reservas de compra/venda e ausência de valores negativos |
+| `resumo.json`                                    | Consolidação dos cenários, auditoria e validade da coleta de recursos     |
 
-**RNF-02:** com 50 conexões observando (`node load-tests/tempo-real.mjs 50 25`) e 50 usuários
-enviando ordens (~124 ordens/s), chegaram 99.550 eventos `NEGOCIO`: p50 de 7 ms, p95 de 12 ms e
-máximo de 97 ms, contra o limite de 1 s no p95. O atraso é medido a partir do horário do
-negócio no banco, então inclui a gravação, a publicação no Redis e o repasse pelo Gateway.
+O diretório é `resultados/DATA-DA-RODADA/`. Preserve-o junto ao relatório final. Não há resultados
+reais desta nova matriz pré-preenchidos no repositório.
 
-Durante a carga, o Prometheus (`http://localhost:9090`) mostra as mesmas grandezas pelo lado do
-servidor; as consultas prontas estão no topo de `infra/prometheus/prometheus.yml`. Na rodada de 20
-usuários, `histogram_quantile` deu p95 de 19 ms, coerente com o k6.
+CPU do Docker é relativa a núcleos: 100% corresponde aproximadamente a um núcleo; mais de 100%
+é possível. O uso de memória do gerador Node não entra no `docker stats`. Se gerador e sistema
+estiverem na mesma máquina, registre isso porque ambos disputam recursos.
 
-**Falta para o CA-04:** rodar na máquina da demo, registrar CPU e memória (`docker stats` ou as
-métricas `bolsa_gateway_process_*`) e repetir o RNF-02 com os Home Brokers em outras máquinas.
+Um cenário termina com erro se falha preparação, snapshot, confirmação p95 de ordem, consulta
+p95 do gráfico, entrega p95 dos eventos, taxa de erros ou estabilidade das conexões. A matriz
+propaga falhas dos cenários, da coleta e da auditoria. Os limiares e limites de interpretação
+estão em [docs/desempenho.md](../docs/desempenho.md).
+
+## Cluster
+
+Use Ingress/NodePort para distribuir requisições entre Gateways. Um `kubectl port-forward svc/...`
+termina em um Pod; não mede balanceamento de todas as réplicas. Exemplo com o frontend exposto:
+
+```bash
+GATEWAY=http://IP_DO_NODE:30000/api VUS=50 SEGUNDOS=60 node load-tests/carga-completa.mjs
+```
+
+A matriz de coleta automática é para Compose. No cluster, registre `kubectl top pods -n
+simulador-bolsa` (com metrics-server) e métricas Prometheus, e execute `auditoria.sql` no Postgres,
+passando `saldo_inicial` e `acoes_iniciais`. Não atribua ao cluster o consumo do Compose.
+
+## k6 e roteiros anteriores
+
+O k6 original continua disponível e agora descobre o catálogo na API:
+
+```bash
+docker run --rm --network host -v "$PWD/load-tests:/scripts" grafana/k6 \
+  run -e VUS=50 -e DURACAO=1m /scripts/ordens.js
+```
+
+No Mac, use `-e GATEWAY=http://host.docker.internal:3001` em vez de `--network host`.
+`tempo-real.mjs`, `cenario-multiplayer.mjs` e `rastro-multiplayer.mjs` continuam úteis para
+medição específica e rastreio. `conferencia.sql` é a consulta anterior; `auditoria.sql` acrescenta
+reservas de ações e interrupção automática em caso de inconsistência.
+
+As medições de 21/10 foram feitas em outra revisão/ambiente: 5/20/50 usuários, confirmações p95
+14/14/18 ms e eventos p95 12 ms com 50 observadores. Esses números são registros históricos;
+não substituem uma nova medição com oito ativos, 32 NPCs e gráficos. O registro anterior do
+cluster em `k8s/README.md` também antecede estas alterações.
+
+## Testar o próprio medidor
+
+```bash
+pnpm test:carga
+```
+
+Dois cenários controlados verificam que um serviço saudável passa e que erros HTTP reprovam a
+medição. Não são uma simulação do matching nem evidência de capacidade do sistema real.

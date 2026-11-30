@@ -40,7 +40,7 @@ export default tseslint.config(
   },
   {
     // Scripts de medição que rodam no Node
-    files: ['load-tests/**/*.mjs'],
+    files: ['load-tests/**/*.mjs', 'scripts/**/*.mjs'],
     languageOptions: {
       globals: {
         process: 'readonly',
@@ -48,6 +48,7 @@ export default tseslint.config(
         fetch: 'readonly',
         URL: 'readonly',
         setTimeout: 'readonly',
+        AbortSignal: 'readonly',
       },
     },
   },

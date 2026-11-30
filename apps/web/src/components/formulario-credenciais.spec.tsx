@@ -11,9 +11,16 @@ vi.mock('next/navigation', () => ({ useRouter: () => router }));
 const sessao = { token: 'token-ana', investidor: { id: 1, nomeUsuario: 'ana' } };
 beforeEach(() => router.replace.mockClear());
 
-function preencher() {
+function preencher(cadastro = false) {
   fireEvent.change(screen.getByLabelText('Usuário'), { target: { value: 'ana' } });
   fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'senha-123' } });
+  if (cadastro) {
+    fireEvent.change(screen.getByLabelText('Confirmar senha'), { target: { value: 'senha-123' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    fireEvent.change(screen.getByLabelText('Nome de exibição'), { target: { value: 'Ana' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    fireEvent.click(screen.getByRole('checkbox'));
+  }
 }
 
 describe('formulário de acesso', () => {
@@ -31,12 +38,14 @@ describe('formulário de acesso', () => {
     const cadastrar = vi.spyOn(api, 'cadastrar').mockReturnValue(resposta.promessa);
     const entrar = vi.spyOn(api, 'entrar').mockResolvedValue(sessao);
     render(<FormularioCredenciais modo="cadastro" />);
-    preencher();
+    preencher(true);
     const botao = screen.getByRole('button', { name: 'Criar conta' });
     fireEvent.click(botao);
     fireEvent.click(botao);
     expect(cadastrar).toHaveBeenCalledTimes(1);
-    expect((screen.getByLabelText('Senha') as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Aguarde…' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
     await act(async () =>
       resposta.resolver({ id: 1, nomeUsuario: 'ana', saldoDisponivel: '100000.00' }),
     );
@@ -54,7 +63,7 @@ describe('formulário de acesso', () => {
       .mockRejectedValueOnce(new ErroApi('SEM_CONEXAO', 'servidor indisponível', 0))
       .mockResolvedValueOnce(sessao);
     render(<FormularioCredenciais modo="cadastro" />);
-    preencher();
+    preencher(true);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Criar conta' })));
     expect(screen.getByRole('alert').textContent).toBe('servidor indisponível');
     expect((screen.getByLabelText('Usuário') as HTMLInputElement).disabled).toBe(true);

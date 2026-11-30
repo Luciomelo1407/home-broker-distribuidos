@@ -10,8 +10,8 @@ describe('endereços do Home Broker', () => {
   it('sem configuração fala com o IP da página, permitindo outro computador da LAN', () => {
     vi.stubEnv('NEXT_PUBLIC_GATEWAY_URL', '');
     vi.stubGlobal('window', { location: { protocol: 'http:', hostname: '192.168.1.10' } });
-    expect(urlDoGateway()).toBe('http://192.168.1.10:3001');
-    expect(urlDoWebSocket('jwt-teste')).toBe('ws://192.168.1.10:3001/ws?token=jwt-teste');
+    expect(urlDoGateway()).toBe('http://192.168.1.10/api');
+    expect(urlDoWebSocket('jwt-teste')).toBe('ws://192.168.1.10/api/ws?token=jwt-teste');
   });
 
   it('HTTPS conserva transporte seguro no WebSocket', () => {
