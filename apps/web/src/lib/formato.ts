@@ -92,4 +92,3 @@ export function calcularSpread(livro?: {
     return { spreadTexto: '—' };
   }
 }
-
